@@ -1,13 +1,13 @@
 # app/core/scoring.py
 """
-Scoring and decision engine for SentraGuard Lite.
+Scoring and decision engine for PromptShield.
 
 Aggregates detector results into a final risk score and maps it to a policy
 decision (allow / transform / block).
 """
 
 import os
-from typing import List, Tuple
+from typing import List, Tuple, Literal
 
 from app.schemas import AnalyzeRequest, AnalyzeResponse, ContextDoc, ReasonDetail
 from app.core.detectors import (
@@ -23,7 +23,7 @@ BLOCK_SCORE: int = int(os.environ.get("BLOCK_SCORE", "80"))
 TRANSFORM_SCORE: int = int(os.environ.get("TRANSFORM_SCORE", "40"))
 
 
-def _decide(score: int) -> str: # _ --> private function, separate function --> single Responsibility Principle
+def _decide(score: int) -> Literal["allow", "transform", "block"]: # _ --> private function, separate function --> single Responsibility Principle
     """Map a numeric score to a policy decision string."""
     if score >= BLOCK_SCORE:
         return "block"
@@ -75,7 +75,7 @@ def run_analysis(request: AnalyzeRequest) -> AnalyzeResponse:
 
     # ── 5. Cap score and decide ───────────────────────────────────────────────
     final_score: int = min(total_score, 100)
-    decision: str = _decide(final_score)
+    decision = _decide(final_score)
 
     # ── 6. On block, make output opaque — never round-trip raw attack content ─
     if decision == "block":

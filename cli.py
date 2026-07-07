@@ -1,6 +1,6 @@
 # cli.py
 """
-SentraGuard Lite CLI — single command: analyze
+PromptShield CLI — single command: analyze
 
 Usage:
     python cli.py analyze --input sample_request.json --output out.json
@@ -18,6 +18,10 @@ import os          # To read environment variables (API key, base URL)
 import sys         # To exit with error codes (sys.exit(1))
 
 import requests    # To make HTTP POST calls to the API
+from dotenv import load_dotenv
+
+# Load environment variables automatically
+load_dotenv()
 
 
 
@@ -95,7 +99,7 @@ def cmd_analyze(args: argparse.Namespace) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cli.py",
-        description="SentraGuard Lite CLI — analyze a prompt via the guardrails API",
+        description="PromptShield CLI — analyze a prompt via the guardrails API",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 

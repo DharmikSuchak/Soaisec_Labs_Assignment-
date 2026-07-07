@@ -1,6 +1,6 @@
 # app/core/detectors.py
 """
-Three deterministic, regex-based detectors for SentraGuard Lite.
+Three deterministic, regex-based detectors for PromptShield.
 
 Design decision: regex only — no external NLP libraries — keeps the service
 fully offline, fast, and free from model-version drift.  The tradeoff is lower

@@ -1,6 +1,6 @@
 # tests/test_main.py
 """
-pytest tests for SentraGuard Lite.
+pytest tests for PromptShield.
 
 Tests are grouped:
   - Unit tests for detectors (tests 1-6) — no HTTP server needed

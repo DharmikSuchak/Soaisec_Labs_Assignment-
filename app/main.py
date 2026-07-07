@@ -1,6 +1,6 @@
 # app/main.py
 """
-SentraGuard Lite — FastAPI entrypoint.
+PromptShield — FastAPI entrypoint.
 
 2 endpoints:
   POST /analyze  — authenticated, runs all detectors, returns policy decision
@@ -16,6 +16,10 @@ Security controls implemented here:
 import json
 import logging
 import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file before anything else
+load_dotenv()
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -34,7 +38,7 @@ logging.basicConfig(
     format='{"time":"%(asctime)s","level":"%(levelname)s","msg":%(message)s}',
     datefmt="%Y-%m-%dT%H:%M:%SZ",
 )
-logger = logging.getLogger("sentraguard")
+logger = logging.getLogger("promptshield")
 
 
 # ─── Rate limiter ──────────────────────────────────────────────────────────────
@@ -42,8 +46,8 @@ logger = logging.getLogger("sentraguard")
 limiter = Limiter(key_func=get_remote_address)
 
 app = FastAPI(
-    title="SentraGuard Lite",
-    description="Minimal GenAI guardrails gateway — fully offline and deterministic.",
+    title="PromptShield",
+    description="Lightweight, offline-first GenAI guardrails gateway.",
     version="1.0.0",
     docs_url=None,     
     redoc_url=None,
@@ -177,3 +181,7 @@ async def get_policy() -> PolicyResponse:
             "transform_score": TRANSFORM_SCORE,
         },
     )
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)

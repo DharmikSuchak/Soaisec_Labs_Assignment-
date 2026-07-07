@@ -6,13 +6,17 @@ Configuration:
 
 import os
 import uuid
+from dotenv import load_dotenv
+
+# Load environment variables automatically
+load_dotenv()
 
 import requests  # type: ignore[import-untyped]
 import streamlit as st
 
 # ─── Page config ───────────────────────────────────────────────────────────────
 st.set_page_config(
-    page_title="SentraGuard Lite",
+    page_title="PromptShield",
     page_icon="🛡️",
     layout="centered",
 )
@@ -24,8 +28,8 @@ API_BASE_URL = os.environ.get("API_BASE_URL", "http://localhost:8000").rstrip("/
 api_key = os.environ.get("API_KEY", "").strip()
 
 # ─── UI ───────────────────────────────────────────────────────────────────────
-st.title("🛡️ SentraGuard Lite")
-st.caption("Minimal GenAI Guardrails Gateway — fully offline & deterministic")
+st.title("🛡️ PromptShield")
+st.caption("Lightweight, offline-first GenAI guardrails gateway")
 
 st.divider()
 

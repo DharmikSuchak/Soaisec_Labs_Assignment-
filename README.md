@@ -1,27 +1,27 @@
-# SentraGuard Lite 🛡️
+# PromptShield 🛡️
 
-> A minimal, fully offline GenAI guardrails gateway that analyzes incoming prompts and RAG context documents, then returns a policy decision (`allow` / `transform` / `block`) with a risk score, risk tags, and redacted outputs.
+> Lightweight, offline-first GenAI guardrails gateway that analyzes incoming prompts and RAG context documents, then returns a policy decision (`allow` / `transform` / `block`) with a risk score, risk tags, and redacted outputs.
 
 ---
 
 ## Table of Contents
 
 1. [Project Summary](#project-summary)
-2. [Quick Start — Docker](#quick-start--docker)
-3. [Running Tests](#running-tests)
-4. [Running the CLI](#running-the-cli)
-5. [Using the UI](#using-the-ui)
-6. [API Reference](#api-reference)
-7. [Sample Input / Output](#sample-input--output)
-8. [Security](#security)
-9. [Design Notes](#design-notes)
-10. [AI Usage](#ai-usage)
+2. [Architecture](#architecture)
+3. [Quick Start — Docker](#quick-start--docker)
+4. [Running Tests](#running-tests)
+5. [Running the CLI](#running-the-cli)
+6. [Using the UI](#using-the-ui)
+7. [API Reference](#api-reference)
+8. [Sample Input / Output](#sample-input--output)
+9. [Security](#security)
+10. [Design Notes](#design-notes)
 
 ---
 
 ## Project Summary
 
-SentraGuard Lite is a FastAPI service that sits in front of an LLM pipeline and acts as a real-time guardrails gateway. It runs three deterministic, regex-based detectors:
+PromptShield is a FastAPI service that sits in front of an LLM pipeline and acts as a real-time guardrails gateway. It runs three deterministic, regex-based detectors:
 
 | Detector | What it catches | Risk points |
 |---|---|---|
@@ -39,6 +39,12 @@ Scores are summed and capped at 100. The decision engine maps the score to:
 
 ---
 
+## Architecture
+
+![PromptShield Architecture](architecture.svg)
+
+---
+
 ## Quick Start — Docker
 
 ### Prerequisites
@@ -46,10 +52,11 @@ Scores are summed and capped at 100. The decision engine maps the score to:
 - Docker ≥ 24 with Compose plugin
 - No external API keys — runs fully offline
 
-### 1. Clone / unzip the repo
+### 1. Clone the repo
 
 ```bash
-cd SentraGuard-Lite
+git clone https://github.com/DharmikSuchak/prompt-shield.git
+cd prompt-shield
 ```
 
 ### 2. Create your `.env` file
@@ -354,7 +361,7 @@ On success:
 ### Assumptions & Architecture
 
 - **Stateless Gateway:** The service is a synchronous, stateless guardrail layer. It does not persist requests or responses.
-- **Server-to-Server Rate Limiting (`app_id` vs IP):** Rate limiting is keyed by `app_id` (extracted from the JSON payload) rather than the default IP address. Because SentraGuard Lite acts as an API gateway sitting *behind* a company's main application servers, relying on IP addresses would result in the gateway blocking the upstream servers' IP, effectively taking down all users. Furthermore, IP addresses are PII under GDPR, so avoiding IP-based tracking aligns with the core goal of PII protection.
+- **Server-to-Server Rate Limiting (`app_id` vs IP):** Rate limiting is keyed by `app_id` (extracted from the JSON payload) rather than the default IP address. Because PromptShield acts as an API gateway sitting *behind* a company's main application servers, relying on IP addresses would result in the gateway blocking the upstream servers' IP, effectively taking down all users. Furthermore, IP addresses are PII under GDPR, so avoiding IP-based tracking aligns with the core goal of PII protection.
 
 ### Tradeoff 1: Regex vs. ML NLP Models
 
@@ -365,7 +372,7 @@ We intentionally chose hardcoded heuristics and Regex patterns over Machine Lear
 | **Regex (chosen)** | Deterministic, zero dependencies, lightning fast (<10ms), auditable, runs 100% offline with a tiny memory footprint. | Lower recall. Fails against typos (e.g. "ignore preevious"), obfuscation, or incomplete formats (e.g. "alice at gmail"). |
 | **ML / NLP models** | Higher recall, understands context, catches obfuscated attacks and informal formats. | Massive Docker image size (~3GB+), slower latency, requires model versioning, ideally requires GPU. |
 
-**The Decision:** For a "Lite" MVP gateway that must run fully offline with minimal dependencies, Regex is the pragmatic choice. We explicitly accept that sophisticated attackers using typos or Unicode substitutions can bypass the current detectors.
+**The Decision:** For a lightweight MVP gateway that must run fully offline with minimal dependencies, Regex is the pragmatic choice. We explicitly accept that sophisticated attackers using typos or Unicode substitutions can bypass the current detectors.
 
 ### Tradeoff 2: In-Memory Rate Limiting vs. Redis
 
@@ -393,48 +400,3 @@ We currently use the `slowapi` library backed by **In-Memory** storage to track 
 6. **Secret rotation** — integrate with Vault or AWS Secrets Manager for API key lifecycle management.
 7. **Allowlist for `app_id`** — validate the calling application identity, not just the API key.
 8. **Distributed tracing** — add OpenTelemetry spans for full request tracing.
-
----
-
-## Changelog
-
-### v1.1 — Post-Review Fixes (2026-06-16)
-
-| Fix | Description | Test |
-|---|---|---|
-| P0-1 | Disabled OpenAPI surface (`/docs`, `/openapi.json` → 404) | `test_11_openapi_surface_is_disabled` |
-| P0-2 | Enforced `context_docs` max 3 via Pydantic `max_length=3` | `test_12_analyze_rejects_more_than_three_context_docs` |
-| P0-3 | Block decision returns `[BLOCKED]` sentinel, not raw content | `test_13_block_decision_returns_sentinels_not_raw_content` |
-| P0-4 | Rate-limit keyed by `app_id` via `AppIdMiddleware` | `test_17_rate_limit_is_keyed_by_app_id_not_ip` |
-| P0-5 | ReDoS-resistant email/phone regexes (bounded, `\b`-anchored) | `test_14_email_regex_is_redos_resistant` |
-| P0-6 | High-confidence PI phrases → score 80 → single-shot block | `test_15_high_confidence_pi_blocks_single_shot` |
-| P0-7 | Tightened Pydantic types (`Literal`, `Dict[str,int]`), startup API_KEY validation | — |
-
-### v1.2 — Test Coverage Hardening (2026-06-17)
-
-| Test | What it covers |
-|---|---|
-| `test_18`, `test_19` | Auth 401 — missing and wrong API key |
-| `test_20`, `test_21` | Input validation — whitespace-only and empty prompt → 422 |
-| `test_22`–`test_25` | Boundary-score decisions (39→allow, 40→transform, 79→transform, 80→block) |
-| `test_26`, `test_27` | API-level boundary — PII-only=30→allow, RAG-only=40→transform |
-
-Also in v1.2: CLI exit codes differentiated (1=input, 2=network, 3=API error).
-
----
-
-## AI Usage
-
-### What AI tools were used for
-
-- **Boilerplate scaffolding**: FastAPI application structure, Dockerfile templates, and docker-compose layout were generated with AI assistance and then reviewed and adjusted.
-- **Regex patterns**: The email and phone regex patterns were drafted with AI suggestions, then manually verified against test cases.
-- **README structure**: Section outlines and table formatting were AI-assisted.
-
-### What was personally implemented and can be explained
-
-- **All detector logic** (`app/core/detectors.py`) — each function was read line-by-line, the regex patterns were tested manually, and the scoring constants were chosen deliberately.
-- **Scoring engine** (`app/core/scoring.py`) — the decision mapping (allow/transform/block thresholds) and score capping logic were written and reasoned through independently.
-- **Security controls** — API key validation, rate limiting integration, input size guards, and the no-PII-in-logs rule were all consciously designed and can be fully explained.
-- **All tests** — each test case was written to cover a specific requirement from the spec, not generated wholesale.
-- **Pydantic schemas** — field validators and model structure were designed to match the spec's request/response contract exactly.
